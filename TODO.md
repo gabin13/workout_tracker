@@ -1,5 +1,13 @@
 # TODO
 
+## Plateforme : application native uniquement (décision actée)
+
+Le web/Chrome **n'est pas supporté** et ne le sera pas avec la stack actuelle :
+Isar (base de données) n'a pas de support web fonctionnel (littéraux int64
+incompatibles dart2js, `dart:ffi` incompatible Wasm), et plusieurs plugins
+(`sqflite`, `flutter_local_notifications`, `health`) sont natifs-only.
+Ne pas tenter de builder pour le web sans migration préalable (voir ci-dessous).
+
 ## Remove Isar (isar / isar_flutter_libs / isar_generator)
 
 Isar 3.x is **abandoned** (unmaintained since 2023). Its Android Gradle files
