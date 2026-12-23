@@ -450,6 +450,7 @@ class _ExercisesTabState extends ConsumerState<_ExercisesTab> {
   }
 
   void _showAddExerciseDialog(BuildContext context, WidgetRef ref) {
+    final formKey = GlobalKey<FormState>();
     final nomCtrl = TextEditingController();
     String? selectedMuscle;
     final notesCtrl = TextEditingController();
@@ -461,38 +462,47 @@ class _ExercisesTabState extends ConsumerState<_ExercisesTab> {
         builder: (context, setDialogState) => AlertDialog(
           title: const Text('Nouvel Exercice'),
           content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: nomCtrl,
-                  decoration: const InputDecoration(labelText: 'Nom'),
-                ),
-                const SizedBox(height: 16),
-                DropdownButtonFormField<String>(
-                  decoration: const InputDecoration(
-                    labelText: 'Muscle principal',
+            child: Form(
+              key: formKey,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextFormField(
+                    controller: nomCtrl,
+                    decoration: const InputDecoration(labelText: 'Nom *'),
+                    validator: (v) => (v == null || v.trim().isEmpty)
+                        ? 'Le nom est obligatoire'
+                        : null,
                   ),
-                  initialValue: selectedMuscle,
-                  items: muscleCategories
-                      .map((m) => DropdownMenuItem(value: m, child: Text(m)))
-                      .toList(),
-                  onChanged: (val) =>
-                      setDialogState(() => selectedMuscle = val),
-                ),
-                TextField(
-                  controller: notesCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Notes / Réglages machine',
+                  const SizedBox(height: 16),
+                  DropdownButtonFormField<String>(
+                    decoration: const InputDecoration(
+                      labelText: 'Muscle principal *',
+                    ),
+                    initialValue: selectedMuscle,
+                    items: muscleCategories
+                        .map((m) => DropdownMenuItem(value: m, child: Text(m)))
+                        .toList(),
+                    validator: (v) => v == null
+                        ? 'Sélectionnez un muscle principal'
+                        : null,
+                    onChanged: (val) =>
+                        setDialogState(() => selectedMuscle = val),
                   ),
-                ),
-                TextField(
-                  controller: imagePathCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'URL de l\'image (optionnel)',
+                  TextField(
+                    controller: notesCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Notes / Réglages machine',
+                    ),
                   ),
-                ),
-              ],
+                  TextField(
+                    controller: imagePathCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'URL de l\'image (optionnel)',
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
           actions: [
@@ -502,17 +512,17 @@ class _ExercisesTabState extends ConsumerState<_ExercisesTab> {
             ),
             ElevatedButton(
               onPressed: () async {
-                if (nomCtrl.text.isNotEmpty && selectedMuscle != null) {
-                  final ex = Exercise()
-                    ..nom = nomCtrl.text
-                    ..musclePrincipal = selectedMuscle!
-                    ..notesReglagesMachine = notesCtrl.text.isEmpty
-                        ? null
-                        : notesCtrl.text;
-                  await ref.read(databaseProvider).saveExercise(ex);
-                  ref.invalidate(exercisesProvider);
-                  if (context.mounted) Navigator.pop(context);
-                }
+                // validate() affiche les messages d'erreur sous les champs invalides
+                if (formKey.currentState?.validate() != true) return;
+                final ex = Exercise()
+                  ..nom = nomCtrl.text.trim()
+                  ..musclePrincipal = selectedMuscle!
+                  ..notesReglagesMachine = notesCtrl.text.isEmpty
+                      ? null
+                      : notesCtrl.text;
+                await ref.read(databaseProvider).saveExercise(ex);
+                ref.invalidate(exercisesProvider);
+                if (context.mounted) Navigator.pop(context);
               },
               child: const Text('Ajouter'),
             ),
