@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:health/health.dart';
 
 class HealthService {
@@ -14,6 +16,13 @@ class HealthService {
 
   Future<bool> requestPermissions() async {
     try {
+      // Health Connect est intégré à Android 14+, mais sur Android 9 à 13
+      // l'utilisateur doit installer l'app "Health Connect". On le redirige
+      // vers le Play Store puis on retourne false (écran non autorisé).
+      if (Platform.isAndroid && !await _health.isHealthConnectAvailable()) {
+        await _health.installHealthConnect();
+        return false;
+      }
       return await _health.requestAuthorization(types, permissions: permissions);
     } catch (e) {
       print('Erreur Health Permissions: $e');
