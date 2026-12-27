@@ -45,3 +45,6 @@ app.*.map.json
 /android/app/release
 # Subproject build dir (most outputs are redirected to root /build/)
 /android/build/
+# Release signing secrets — NEVER commit these
+/android/key.properties
+/android/app/upload-keystore.jks

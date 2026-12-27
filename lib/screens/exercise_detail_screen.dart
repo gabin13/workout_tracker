@@ -845,6 +845,7 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
   }
 
   void _showEditExerciseDialog(BuildContext context) {
+    final formKey = GlobalKey<FormState>();
     final nomCtrl = TextEditingController(text: widget.exercise.nom);
     String? selectedMuscle = widget.exercise.musclePrincipal;
 
@@ -853,25 +854,34 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
           title: const Text('Modifier l\'exercice'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: nomCtrl,
-                decoration: const InputDecoration(labelText: 'Nom'),
-              ),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<String>(
-                decoration: const InputDecoration(
-                  labelText: 'Muscle principal',
+          content: Form(
+            key: formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  controller: nomCtrl,
+                  decoration: const InputDecoration(labelText: 'Nom *'),
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? 'Le nom est obligatoire'
+                      : null,
                 ),
-                initialValue: selectedMuscle,
-                items: muscleCategories
-                    .map((m) => DropdownMenuItem(value: m, child: Text(m)))
-                    .toList(),
-                onChanged: (val) => setDialogState(() => selectedMuscle = val),
-              ),
-            ],
+                const SizedBox(height: 16),
+                DropdownButtonFormField<String>(
+                  decoration: const InputDecoration(
+                    labelText: 'Muscle principal *',
+                  ),
+                  initialValue: selectedMuscle,
+                  items: muscleCategories
+                      .map((m) => DropdownMenuItem(value: m, child: Text(m)))
+                      .toList(),
+                  validator: (v) => v == null
+                      ? 'Sélectionnez un muscle principal'
+                      : null,
+                  onChanged: (val) => setDialogState(() => selectedMuscle = val),
+                ),
+              ],
+            ),
           ),
           actions: [
             TextButton(
@@ -880,19 +890,19 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
             ),
             ElevatedButton(
               onPressed: () async {
-                if (nomCtrl.text.isNotEmpty && selectedMuscle != null) {
-                  setState(() {
-                    widget.exercise.nom = nomCtrl.text;
-                    widget.exercise.musclePrincipal = selectedMuscle!;
-                  });
-                  await ref
-                      .read(databaseProvider)
-                      .saveExercise(widget.exercise);
-                  ref.invalidate(exercisesProvider);
-                  // Rafraîchir aussi les stats et programmes car le nom/muscle change
-                  ref.invalidate(workoutProgramsProvider);
-                  if (context.mounted) Navigator.pop(context);
-                }
+                // validate() affiche les messages d'erreur sous les champs invalides
+                if (formKey.currentState?.validate() != true) return;
+                setState(() {
+                  widget.exercise.nom = nomCtrl.text.trim();
+                  widget.exercise.musclePrincipal = selectedMuscle!;
+                });
+                await ref
+                    .read(databaseProvider)
+                    .saveExercise(widget.exercise);
+                ref.invalidate(exercisesProvider);
+                // Rafraîchir aussi les stats et programmes car le nom/muscle change
+                ref.invalidate(workoutProgramsProvider);
+                if (context.mounted) Navigator.pop(context);
               },
               child: const Text('Enregistrer'),
             ),
